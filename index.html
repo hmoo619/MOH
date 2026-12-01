@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رفع الصور الميدانية</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f4;--surf:#fff;--ink:#1c2a2e;--mute:#566a70;--line:#d5dcd9;--acc:#0b6e62;--acc-ink:#fff;--warn:#fff1cf;--warn-ink:#6b4200;--err:#b3261e;--ok:#1b7a3d;--r:12px;--s:8px;--sh:0 1px 3px rgba(20,40,40,.12);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10181a;--surf:#182326;--ink:#e6eeee;--mute:#9db1b5;--line:#2c3c40;--acc:#3cc4b0;--acc-ink:#06201c;--warn:#4a3a12;--warn-ink:#ffdf99;--err:#ff8f86;--ok:#6fd592;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10181a;--surf:#182326;--ink:#e6eeee;--mute:#9db1b5;--line:#2c3c40;--acc:#3cc4b0;--acc-ink:#06201c;--warn:#4a3a12;--warn-ink:#ffdf99;--err:#ff8f86;--ok:#6fd592;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Tajawal,"IBM Plex Sans Arabic",Cairo,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:var(--s);padding:12px 16px;background:var(--surf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:1.15rem;margin:0;flex:1}h2{font-size:1.05rem;margin:0 0 12px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+section{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surf);cursor:pointer}
+button.p{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+#drop{border:2px dashed var(--line);border-radius:var(--r);padding:28px 16px;text-align:center;transition:border-color .15s,background .15s}
+#drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+#drop p{margin:0 0 12px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:var(--s);justify-content:center}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+.card .m{padding:8px;font-size:.85rem;display:grid;gap:6px}
+.card .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.st{color:var(--mute)}.st.ok{color:var(--ok)}.st.er{color:var(--err)}
+.card button{min-height:44px;font-size:.85rem;padding:0 8px}
+#tot{margin-top:16px;display:none}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:.9rem}
+th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+td.d{white-space:normal;min-width:200px}
+th{background:var(--bg);position:sticky;top:0}
+tr.rv td{background:var(--warn);color:var(--warn-ink)}
+.num{direction:ltr;unicode-bidi:isolate}
+.tools{display:grid;grid-template-columns:1fr;gap:var(--s);margin-bottom:12px}
+@media(min-width:700px){.tools{grid-template-columns:2fr 1fr auto auto}}
+#ban{display:none;background:var(--warn);color:var(--warn-ink);padding:8px 16px;text-align:center}
+#empty,.sk{color:var(--mute);text-align:center;padding:24px}
+.sk{animation:pl 1.2s infinite}@keyframes pl{50%{opacity:.4}}
+dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--surf);color:var(--ink);width:min(520px,94vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:grid;gap:4px;margin-bottom:10px;font-size:.9rem}
+#toast{position:fixed;inset-inline:16px;bottom:16px;max-width:420px;margin-inline:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;display:none;z-index:9}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px;margin:0}.ck input{width:24px;min-height:24px}fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 12px}legend{padding:0 6px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="ban" role="status">لا يوجد اتصال بالإنترنت. سيستمر الرفع عند عودة الاتصال.</div>
+<header>
+<h1>رفع الصور الميدانية</h1>
+<button id="th" aria-label="تبديل الوضع الفاتح والداكن">🌓</button>
+<button id="set" aria-label="الإعدادات">⚙️</button>
+</header>
+<main>
+<section aria-labelledby="h-up">
+<h2 id="h-up">رفع الصور</h2>
+<div id="drop">
+<p>اسحب الصور إلى هنا، أو اختر طريقة الإضافة</p>
+<div class="row">
+<button class="p" id="pick">اختيار من الجهاز</button>
+<button id="cam">التقاط بالكاميرا</button>
+</div>
+<input id="f1" type="file" accept="image/*" multiple hidden>
+<input id="f2" type="file" accept="image/*" capture="environment" hidden>
+</div>
+<div id="grid" aria-live="polite"></div>
+<div id="tot"><div class="bar" role="progressbar" aria-label="التقدم الإجمالي" id="tb"><i id="tbi"></i></div><p class="st" id="tt"></p></div>
+<div class="row" style="margin-top:16px"><button class="p" id="go" disabled>رفع الكل</button><button id="rt" disabled>إعادة محاولة الفاشلة</button><button id="clr" disabled>مسح القائمة</button></div>
+</section>
+<section aria-labelledby="h-rs">
+<h2 id="h-rs">النتائج</h2>
+<div class="tools">
+<input id="q" type="search" placeholder="بحث في النتائج" aria-label="بحث">
+<select id="flt" aria-label="تصفية"><option value="">الكل</option><option value="rv">يحتاج مراجعة</option></select>
+<button id="ref">تحديث</button><button id="csv">تصدير CSV</button>
+</div>
+<div class="tw"><table><thead><tr id="hd"></tr></thead><tbody id="tb2"></tbody></table></div>
+<div id="empty">لا توجد نتائج بعد. ارفع صوراً لتظهر هنا.</div>
+</section>
+</main>
+<dialog id="sd"><form method="dialog" id="sf">
+<h2>الإعدادات</h2>
+<label>رابط Web App<input id="su" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label>
+<label>رمز الوصول (ACCESS_TOKEN)<input id="stk" dir="ltr" type="password" autocomplete="off"></label>
+<fieldset><legend>الحقول التي يستخرجها الذكاء الاصطناعي</legend><div id="fl"></div></fieldset>
+<label>جودة الصورة المرسلة للقراءة<select id="sq"><option value="1280">متوسطة (1280)</option><option value="1600">عالية (1600)</option><option value="2048">عالية جداً (2048)</option></select></label>
+<div class="row"><button class="p" value="ok">حفظ</button><button type="button" id="sT">اختبار الاتصال</button><button value="x">إلغاء</button></div>
+</form></dialog>
+<dialog id="ed"><form method="dialog" id="ef"><h2>تعديل البيانات</h2><div id="efl"></div>
+<div class="row"><button class="p" id="esv" type="button">حفظ في الشيت</button><button value="x">إلغاء</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const MAX_MB=40;
+const COLS=[["name","اسم الصورة"],["url","الصورة"],["date","التاريخ"],["time","الوقت"],["lat","خط العرض"],["lng","خط الطول"],["contract","رقم العقد"],["desc","الوصف"],["company","الشركة"],["status","حالة الاستخراج"],["review","مراجعة"]];
+const $=s=>document.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a))(x in e&&x!=="class")?e[x]=v:e.setAttribute(x,v);e.append(...k);return e};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let cfg=ls.get("cfg",{url:"",token:""}),hashes=new Set(ls.get("hashes",[])),Q=[],rows=[],busy=false;
+const FLD=[["date","التاريخ"],["time","الوقت"],["lat","خط العرض"],["lng","خط الطول"],["contract","رقم العقد"],["desc","الوصف"],["company","الشركة"]];
+cfg.fields=cfg.fields||Object.fromEntries(FLD.map(f=>[f[0],true]));cfg.thumb=cfg.thumb||1600;
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4000)}
+/* theme */
+const root=document.documentElement;const sv=ls.get("theme",null);if(sv)root.dataset.theme=sv;
+$("#th").onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;root.dataset.theme=dark?"light":"dark";ls.set("theme",root.dataset.theme)};
+/* settings */
+$("#set").onclick=()=>{$("#su").value=cfg.url;$("#stk").value=cfg.token;$("#fl").replaceChildren(...FLD.map(([k,n])=>h("label",{class:"ck"},h("input",{type:"checkbox",id:"f_"+k,checked:!!cfg.fields[k]}),n)));$("#sq").value=String(cfg.thumb);$("#sd").showModal()};
+$("#sf").onsubmit=e=>{if(e.submitter&&e.submitter.value==="ok"){const u=$("#su").value.trim();if(u&&!/^https:\/\/script\.google\.com\//.test(u)){toast("الرابط يجب أن يبدأ بـ https://script.google.com/");e.preventDefault();return}const fl=Object.fromEntries(FLD.map(([k])=>[k,$("#f_"+k).checked]));if(!Object.values(fl).some(Boolean)){toast("اختر حقلاً واحداً على الأقل");e.preventDefault();return}cfg={url:u,token:$("#stk").value.trim(),fields:fl,thumb:+$("#sq").value};ls.set("cfg",cfg);loadRows()}};
+/* connectivity */
+const onl=()=>$("#ban").style.display=navigator.onLine?"none":"block";addEventListener("online",()=>{onl();if(Q.some(i=>i.s==="queued"))run()});addEventListener("offline",onl);onl();
+/* add files */
+$("#pick").onclick=()=>$("#f1").click();$("#cam").onclick=()=>$("#f2").click();
+$("#f1").onchange=$("#f2").onchange=e=>{add([...e.target.files]);e.target.value=""};
+const dz=$("#drop");["dragenter","dragover"].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add("over")}));["dragleave","drop"].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove("over")}));dz.addEventListener("drop",e=>add([...e.dataTransfer.files]));
+async function sha(f){const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function add(fs){let dup=0,bad=0;for(const f of fs){if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type)){bad++;continue}if(f.size>MAX_MB*1048576){bad++;continue}const hs=await sha(f);if(hashes.has(hs)||Q.some(i=>i.hs===hs)){dup++;continue}Q.push({id:crypto.randomUUID(),f,hs,s:"ready",p:0,err:""})}
+if(dup)toast(dup+" صورة مكررة تم تجاهلها");if(bad)toast(bad+" ملف غير مدعوم أو أكبر من "+MAX_MB+" ميغابايت");draw()}
+const SL={ready:"جاهزة",queued:"في الانتظار",up:"جارٍ الرفع",ext:"جارٍ الاستخراج",done:"تم",fail:"فشل"};
+function draw(){const g=$("#grid");g.replaceChildren();for(const i of Q){const img=h("img",{alt:"معاينة "+i.f.name,loading:"lazy"});i._u=i._u||URL.createObjectURL(i.f);img.src=i._u;
+const st=h("div",{class:"st"+(i.s==="done"?" ok":i.s==="fail"?" er":"")},SL[i.s]+(i.err?": "+i.err:""));
+const bar=h("div",{class:"bar",role:"progressbar","aria-valuenow":Math.round(i.p*100)},h("i",{style:"width:"+i.p*100+"%"}));
+const del=h("button",{onclick:()=>{URL.revokeObjectURL(i._u);Q=Q.filter(x=>x!==i);draw()},disabled:i.s==="up"||i.s==="ext","aria-label":"حذف "+i.f.name},"حذف");
+g.append(h("div",{class:"card"},img,h("div",{class:"m"},h("div",{class:"n",title:i.f.name},i.f.name),bar,st,del)))}
+const pend=Q.filter(i=>i.s==="ready"||i.s==="queued").length,fl=Q.filter(i=>i.s==="fail").length;
+$("#go").disabled=busy||!pend;$("#rt").disabled=busy||!fl;$("#clr").disabled=busy||!Q.length;
+const tot=Q.length?Q.reduce((a,i)=>a+(i.s==="done"?1:i.p*.9),0)/Q.length:0;$("#tot").style.display=Q.length?"block":"none";$("#tbi").style.width=tot*100+"%";$("#tb").setAttribute("aria-valuenow",Math.round(tot*100));
+$("#tt").textContent="اكتمل "+Q.filter(i=>i.s==="done").length+" من "+Q.length}
+$("#clr").onclick=()=>{Q.forEach(i=>URL.revokeObjectURL(i._u));Q=[];draw()};
+/* network */
+async function post(body){if(!cfg.url)throw new Error("أدخل رابط Web App من الإعدادات");let r,t;try{r=await fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:cfg.token,...body}),redirect:"follow"});t=await r.text()}catch(e){throw new Error("تعذر الاتصال بالخادم ("+(e.message||e)+")")}let j;try{j=JSON.parse(t)}catch{throw new Error("رد غير صالح: "+t.replace(/<[^>]*>/g," ").trim().slice(0,100))}if(!j.ok)throw new Error(j.error||"خطأ غير معروف");return j}
+const b64=f=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.onerror=()=>j(new Error("تعذرت قراءة الملف"));fr.readAsDataURL(f)});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function one(i){i.err="";let r;
+for(let t=0;t<3;t++){let tm;try{i.s="up";i.p=.4;draw();const d=await b64(i.f);tm=setInterval(()=>{i.p=Math.min(.9,i.p+.03);draw()},600);r=await post({action:"upload",name:i.f.name,mime:i.f.type,data:d});clearInterval(tm);break}catch(e){clearInterval(tm);if(t===2||!navigator.onLine){i.s="fail";i.err=e.message;draw();return}await wait(1500*(t+1))}}
+hashes.add(i.hs);ls.set("hashes",[...hashes]);i.s="ext";i.p=1;draw();
+try{await post({action:"extract",id:r.id,fields:cfg.fields,thumb:cfg.thumb})}catch(e){i.err="الاستخراج: "+e.message}
+i.s="done";draw()}
+async function run(){if(busy)return;busy=true;draw();for(const i of Q){if(i.s==="ready"||i.s==="queued"){if(!navigator.onLine){i.s="queued";continue}await one(i)}}busy=false;draw();loadRows()}
+$("#go").onclick=run;$("#rt").onclick=()=>{Q.filter(i=>i.s==="fail").forEach(i=>i.s="ready");run()};
+/* results */
+const view=()=>{const q=$("#q").value.trim().toLowerCase(),f=$("#flt").value;return rows.filter(r=>(!f||r.review==="يحتاج مراجعة")&&(!q||Object.values(r).join(" ").toLowerCase().includes(q)))};
+function drawRows(){const hd=$("#hd");if(!hd.children.length){hd.append(...COLS.map(c=>h("th",{scope:"col"},c[1])),h("th",{scope:"col"},"تعديل"))}
+const b=$("#tb2");b.replaceChildren();const v=view();$("#empty").style.display=v.length?"none":"block";
+for(const r of v){const tr=h("tr",{class:r.review==="يحتاج مراجعة"?"rv":""});
+for(const[k]of COLS){const td=h("td",{class:["lat","lng","date","time","name","contract"].includes(k)?"num":k==="desc"?"d":""});
+if(k==="url"&&/^https:\/\/drive\.google\.com\//.test(r.url))td.append(h("a",{href:r.url,target:"_blank",rel:"noopener"},"فتح"));else td.textContent=r[k]??"";tr.append(td)}
+tr.append(h("td",{},h("button",{onclick:()=>edit(r),"aria-label":"تعديل "+r.name},"تعديل")));b.append(tr)}}
+async function loadRows(){if(!cfg.url)return;const b=$("#tb2");b.replaceChildren(h("tr",{},h("td",{colSpan:12,class:"sk"},"جارٍ التحميل…")));
+try{rows=(await post({action:"list"})).rows}catch(e){toast(e.message);rows=[]}drawRows()}
+$("#q").oninput=$("#flt").onchange=drawRows;$("#ref").onclick=loadRows;
+$("#csv").onclick=()=>{const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const t="\ufeff"+[COLS.map(c=>esc(c[1])).join(","),...view().map(r=>COLS.map(([k])=>esc(r[k])).join(","))].join("\r\n");const a=h("a",{href:URL.createObjectURL(new Blob([t],{type:"text/csv;charset=utf-8"})),download:"field-photos.csv"});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+/* edit */
+const EF=["date","time","lat","lng","contract","desc","company"];let cur=null;
+function edit(r){cur=r;const c=$("#efl");c.replaceChildren(...EF.map(k=>h("label",{},COLS.find(x=>x[0]===k)[1],h("input",{id:"e_"+k,value:r[k]??"",dir:["desc","company"].includes(k)?"auto":"ltr"}))));$("#ed").showModal()}
+$("#esv").onclick=async()=>{const v={};EF.forEach(k=>v[k]=$("#e_"+k).value.trim());
+if(v.date&&!/^\d{4}-\d{2}-\d{2}$/.test(v.date))return toast("التاريخ بصيغة YYYY-MM-DD");
+if(v.time&&!/^\d{2}:\d{2}(:\d{2})?$/.test(v.time))return toast("الوقت بصيغة HH:MM");
+if(v.lat&&!(Math.abs(+v.lat)<=90))return toast("خط العرض بين -90 و 90");
+if(v.lng&&!(Math.abs(+v.lng)<=180))return toast("خط الطول بين -180 و 180");
+try{await post({action:"update",name:cur.name,values:v,fields:cfg.fields});$("#ed").close();toast("تم الحفظ في الشيت");loadRows()}catch(e){toast(e.message)}};
+$("#sT").onclick=async()=>{const o=cfg;cfg={url:$("#su").value.trim(),token:$("#stk").value.trim()};try{await post({action:"ping"});toast("الاتصال ناجح")}catch(e){toast(e.message)}cfg=o};if(!cfg.url)$("#set").click();else loadRows();draw();drawRows();
+</script>
+</body>
+</html>
