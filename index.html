@@ -95,6 +95,8 @@ label{display:grid;gap:4px;margin-bottom:10px;font-size:.9rem}
 <label>رمز الوصول (ACCESS_TOKEN)<input id="stk" dir="ltr" type="password" autocomplete="off"></label>
 <fieldset><legend>الحقول التي يستخرجها الذكاء الاصطناعي</legend><div id="fl"></div></fieldset>
 <label>جودة الصورة المرسلة للقراءة<select id="sq"><option value="1280">متوسطة (1280)</option><option value="1600">عالية (1600)</option><option value="2048">عالية جداً (2048)</option></select></label>
+<label class="ck"><input type="checkbox" id="sdup">السماح بإعادة رفع ومعالجة الصور المكررة</label>
+<p class="st" style="margin:0 0 10px;font-size:.85rem">عند الإيقاف تُرفض الصورة المكررة. عند التفعيل تُرفع من جديد برقم جديد وتُستخرج بياناتها في صف جديد.</p>
 <div class="row"><button class="p" value="ok">حفظ</button><button type="button" id="sT">اختبار الاتصال</button><button value="x">إلغاء</button></div>
 </form></dialog>
 <dialog id="ed"><form method="dialog" id="ef"><h2>تعديل البيانات</h2><div id="efl"></div>
@@ -115,8 +117,8 @@ function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";cl
 const root=document.documentElement;const sv=ls.get("theme",null);if(sv)root.dataset.theme=sv;
 $("#th").onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;root.dataset.theme=dark?"light":"dark";ls.set("theme",root.dataset.theme)};
 /* settings */
-$("#set").onclick=()=>{$("#su").value=cfg.url;$("#stk").value=cfg.token;$("#fl").replaceChildren(...FLD.map(([k,n])=>h("label",{class:"ck"},h("input",{type:"checkbox",id:"f_"+k,checked:!!cfg.fields[k]}),n)));$("#sq").value=String(cfg.thumb);$("#sd").showModal()};
-$("#sf").onsubmit=e=>{if(e.submitter&&e.submitter.value==="ok"){const u=$("#su").value.trim();if(u&&!/^https:\/\/script\.google\.com\//.test(u)){toast("الرابط يجب أن يبدأ بـ https://script.google.com/");e.preventDefault();return}const fl=Object.fromEntries(FLD.map(([k])=>[k,$("#f_"+k).checked]));if(!Object.values(fl).some(Boolean)){toast("اختر حقلاً واحداً على الأقل");e.preventDefault();return}cfg={url:u,token:$("#stk").value.trim(),fields:fl,thumb:+$("#sq").value};ls.set("cfg",cfg);loadRows()}};
+$("#set").onclick=()=>{$("#su").value=cfg.url;$("#stk").value=cfg.token;$("#fl").replaceChildren(...FLD.map(([k,n])=>h("label",{class:"ck"},h("input",{type:"checkbox",id:"f_"+k,checked:!!cfg.fields[k]}),n)));$("#sq").value=String(cfg.thumb);$("#sdup").checked=!!cfg.dup;$("#sd").showModal()};
+$("#sf").onsubmit=e=>{if(e.submitter&&e.submitter.value==="ok"){const u=$("#su").value.trim();if(u&&!/^https:\/\/script\.google\.com\//.test(u)){toast("الرابط يجب أن يبدأ بـ https://script.google.com/");e.preventDefault();return}const fl=Object.fromEntries(FLD.map(([k])=>[k,$("#f_"+k).checked]));if(!Object.values(fl).some(Boolean)){toast("اختر حقلاً واحداً على الأقل");e.preventDefault();return}cfg={url:u,token:$("#stk").value.trim(),fields:fl,thumb:+$("#sq").value,dup:$("#sdup").checked};ls.set("cfg",cfg);loadRows()}};
 /* connectivity */
 const onl=()=>$("#ban").style.display=navigator.onLine?"none":"block";addEventListener("online",()=>{onl();if(Q.some(i=>i.s==="queued"))run()});addEventListener("offline",onl);onl();
 /* add files */
@@ -124,8 +126,8 @@ $("#pick").onclick=()=>$("#f1").click();$("#cam").onclick=()=>$("#f2").click();
 $("#f1").onchange=$("#f2").onchange=e=>{add([...e.target.files]);e.target.value=""};
 const dz=$("#drop");["dragenter","dragover"].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add("over")}));["dragleave","drop"].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove("over")}));dz.addEventListener("drop",e=>add([...e.dataTransfer.files]));
 async function sha(f){const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function add(fs){let dup=0,bad=0;for(const f of fs){if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type)){bad++;continue}if(f.size>MAX_MB*1048576){bad++;continue}const hs=await sha(f);if(hashes.has(hs)||Q.some(i=>i.hs===hs)){dup++;continue}Q.push({id:crypto.randomUUID(),f,hs,s:"ready",p:0,err:""})}
-if(dup)toast(dup+" صورة مكررة تم تجاهلها");if(bad)toast(bad+" ملف غير مدعوم أو أكبر من "+MAX_MB+" ميغابايت");draw()}
+async function add(fs){let dup=0,bad=0;for(const f of fs){if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type)){bad++;continue}if(f.size>MAX_MB*1048576){bad++;continue}const hs=await sha(f);if(!cfg.dup&&(hashes.has(hs)||Q.some(i=>i.hs===hs))){dup++;continue}Q.push({id:crypto.randomUUID(),f,hs,s:"ready",p:0,err:""})}
+if(dup)toast(dup+" صورة مكررة لم تُضف (يمكنك السماح بالتكرار من الإعدادات)");if(bad)toast(bad+" ملف غير مدعوم أو أكبر من "+MAX_MB+" ميغابايت");draw()}
 const SL={ready:"جاهزة",queued:"في الانتظار",up:"جارٍ الرفع",ext:"جارٍ الاستخراج",done:"تم",fail:"فشل"};
 function draw(){const g=$("#grid");g.replaceChildren();for(const i of Q){const img=h("img",{alt:"معاينة "+i.f.name,loading:"lazy"});i._u=i._u||URL.createObjectURL(i.f);img.src=i._u;
 const st=h("div",{class:"st"+(i.s==="done"?" ok":i.s==="fail"?" er":"")},SL[i.s]+(i.err?": "+i.err:""));
